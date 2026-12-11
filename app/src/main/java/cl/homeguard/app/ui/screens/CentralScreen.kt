@@ -45,6 +45,7 @@ import cl.homeguard.app.central.AlarmMode
 import cl.homeguard.app.central.Sensor
 import cl.homeguard.app.data.Role
 import cl.homeguard.app.net.Discovery
+import cl.homeguard.app.net.Emulator
 import cl.homeguard.app.net.Protocol
 import cl.homeguard.app.security.SessionUser
 import cl.homeguard.app.ui.StatusCard
@@ -100,6 +101,13 @@ fun CentralScreen(app: HomeGuardApp, user: SessionUser, onHistory: () -> Unit, o
                     }
                     Text("Código de vinculación: escríbelo en el teléfono de control.", style = MaterialTheme.typography.bodySmall)
                     Text("IP de este teléfono: " + Discovery.localIps().joinToString(", ").ifEmpty { "sin red" })
+                    if (Emulator.isEmulator) {
+                        Text(
+                            "Emulador: en el PC ejecuta  adb -s emulator-5554 forward tcp:${Protocol.PORT} tcp:${Protocol.PORT}  " +
+                                "y en el otro emulador conéctate a ${Emulator.HOST_ALIAS}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
                     Text("Certificado: ${c.fingerprint}", style = MaterialTheme.typography.bodySmall)
                     HorizontalDivider()
                     Text("Controles conectados: ${clients.size}", style = MaterialTheme.typography.titleSmall)

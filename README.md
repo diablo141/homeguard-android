@@ -27,6 +27,50 @@ y también en la pestaña **Actions** como artefacto `HomeGuard-apk`.
 8. Para mostrar el control de acceso: crea un usuario **INVITADO** en *Usuarios*, entra con él en B y verás que solo
    puede monitorear (la central también rechaza sus comandos).
 
+## Demo sin teléfonos: dos emuladores en Windows
+
+Si no tienes teléfonos Android, la misma demo se hace en el PC con **dos emuladores de Android Studio**. Cada
+emulador tiene su propia red privada y no se ven entre sí, así que el puerto de la central se pasa por el PC con
+`adb forward`, y el otro emulador entra al PC con la dirección especial **10.0.2.2**.
+
+Necesitas unos 8 GB de RAM libres (cada emulador usa unos 2 GB).
+
+**1. Instalar Android Studio** desde developer.android.com/studio con las opciones por defecto.
+
+**2. Crear los dos emuladores.** En Android Studio: *More Actions → Virtual Device Manager → + (Create device)*.
+Elige **Pixel 6**, imagen del sistema **API 34 (x86_64)**, nombre `Central`. Repite y crea otro llamado `Control`.
+Si el PC es lento, en *Show Advanced Settings* deja la RAM en 2048 MB.
+
+**3. Encender los dos** con el botón ▶ de cada uno en el Device Manager. El primero que enciendes es
+`emulator-5554` y el segundo `emulator-5556`. Para comprobarlo, en PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices
+```
+
+**4. Instalar la app** en los dos: arrastra `HomeGuard.apk` (de Releases) encima de cada ventana del emulador.
+También sirve abrir este proyecto en Android Studio y pulsar *Run* eligiendo cada emulador.
+
+**5. Central.** En `emulator-5554` crea el usuario administrador y entra a **Central de la casa**. Anota el código de
+6 dígitos. Luego, en PowerShell en el PC:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 forward tcp:8443 tcp:8443
+```
+
+**6. Control.** En `emulator-5556` crea su usuario y entra a **Control remoto**. La IP ya aparece como `10.0.2.2`
+(la app detecta que es un emulador). Escribe el código y pulsa **Conectar**.
+
+**7. Probar los sensores** en el emulador de la central, además de los botones del simulador:
+en la barra lateral del emulador, *⋯ (Extended controls) → Virtual sensors*.
+- *Additional sensors → Proximity* en 0 = obstáculo en el sensor **IR**.
+- *Device Pose*, mover el teléfono = movimiento en el **PIR**.
+Activa antes en la app "Usar sensores reales del teléfono".
+
+Si apagas o reinicias el emulador de la central, vuelve a ejecutar el `adb forward` del paso 5. Si la central quedó en
+`emulator-5556`, usa ese nombre en el comando. Los dos emuladores tienen bases de datos separadas, igual que dos
+teléfonos, así que cada uno tiene sus propios usuarios e historial.
+
 ## Criterios de la guía y dónde se cumplen
 
 | Criterio (guía U2) | Cómo lo cumple la app |

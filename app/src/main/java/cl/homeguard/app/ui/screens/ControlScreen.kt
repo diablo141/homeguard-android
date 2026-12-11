@@ -44,6 +44,7 @@ import cl.homeguard.app.HomeGuardApp
 import cl.homeguard.app.central.AlarmMode
 import cl.homeguard.app.control.Link
 import cl.homeguard.app.data.Role
+import cl.homeguard.app.net.Emulator
 import cl.homeguard.app.net.Protocol
 import cl.homeguard.app.security.SessionUser
 import cl.homeguard.app.ui.StatusCard
@@ -56,7 +57,7 @@ fun ControlScreen(app: HomeGuardApp, user: SessionUser, onHistory: () -> Unit, o
     val ctl = app.control
     val st by ctl.state.collectAsStateWithLifecycle()
     val found by ctl.found.collectAsStateWithLifecycle()
-    var host by rememberSaveable { mutableStateOf("") }
+    var host by rememberSaveable { mutableStateOf(if (Emulator.isEmulator) Emulator.HOST_ALIAS else "") }
     var code by remember { mutableStateOf("") }
     val snack = remember { SnackbarHostState() }
     val admin = user.role == Role.ADMIN
@@ -95,6 +96,13 @@ fun ControlScreen(app: HomeGuardApp, user: SessionUser, onHistory: () -> Unit, o
                         Card(onClick = { host = f.host }, modifier = Modifier.fillMaxWidth()) {
                             ListItem(headlineContent = { Text(f.name) }, supportingContent = { Text("${f.host}:${f.port}") })
                         }
+                    }
+                    if (Emulator.isEmulator) {
+                        Text(
+                            "Emulador: la central de otro emulador se alcanza en ${Emulator.HOST_ALIAS} " +
+                                "(antes ejecuta adb forward en el PC, ver README).",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary,
+                        )
                     }
                     OutlinedTextField(host, { host = it }, label = { Text("IP de la central") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
