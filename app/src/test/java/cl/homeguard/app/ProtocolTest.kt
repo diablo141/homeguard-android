@@ -50,6 +50,9 @@ class ProtocolTest {
         assertTrue(c.useIr)
         assertFalse(c.usePir)
         assertEquals(3, c.sendInterval)
-        assertEquals("{\"t\":\"config\",\"key\":\"margen\",\"value\":\"20\"}", Protocol.config("margen", "20").toString())
+        val cmd = Protocol.config("margen", "20")
+        assertEquals("config", cmd.getString("t"))
+        assertEquals("margen", cmd.getString("key"))
+        assertEquals("20", cmd.getString("value"))
     }
 }
