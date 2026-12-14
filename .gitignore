@@ -8,3 +8,4 @@ captures/
 .cxx/
 *.keystore
 !app/src/main/res/raw/*
+iot/puente/historial_homeguard.csv

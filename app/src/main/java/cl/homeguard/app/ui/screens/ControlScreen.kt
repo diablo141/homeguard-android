@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,11 @@ fun ControlScreen(app: HomeGuardApp, user: SessionUser, onHistory: () -> Unit, o
     DisposableEffect(Unit) {
         ctl.search()
         onDispose { ctl.stopSearch() }
+    }
+    // Reloj para mostrar "hace X s" desde el último dato
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) { now = System.currentTimeMillis(); delay(1000) }
     }
     LaunchedEffect(st.message) {
         st.message?.let { snack.showSnackbar(it); ctl.clearMessage() }
@@ -126,8 +132,16 @@ fun ControlScreen(app: HomeGuardApp, user: SessionUser, onHistory: () -> Unit, o
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         ) { Text("Desarmar") }
                     }
-                    OutlinedButton({ ctl.command("DOOR") }, enabled = admin, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (home?.doorOpen == true) "Cerrar puerta" else "Abrir puerta")
+                    // Actuador: cerradura con servo. Con el Arduino se usan comandos explícitos (abrir / cerrar).
+                    val tel = st.telemetry
+                    if (tel != null) {
+                        DoorActuatorCard(home, admin, onOpen = { ctl.command("DOOR_OPEN") }, onClose = { ctl.command("DOOR_CLOSE") })
+                        if (home != null) ArduinoDataCard(tel, home, now)
+                        ArduinoConfigCard(st.config, admin && tel.unoConnected) { k, v -> ctl.setConfig(k, v) }
+                    } else {
+                        OutlinedButton({ ctl.command("DOOR") }, enabled = admin, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (home?.doorOpen == true) "Cerrar puerta" else "Abrir puerta")
+                        }
                     }
                     OutlinedButton({ ctl.disconnect() }, Modifier.fillMaxWidth()) { Text("Desconectar") }
                 }

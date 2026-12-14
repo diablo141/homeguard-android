@@ -16,6 +16,13 @@ import org.json.JSONObject
  *   {"t":"state","mode":"ARMADO","door":false,"ir":false,"pir":false,"exit":0,"cause":null,"ts":...}
  *   {"t":"event","type":"ALARMA","detail":"...","ts":...}
  *   {"t":"error","reason":"..."}
+ *
+ * Evaluación 4: cuando la central es el puente Python con el Arduino Uno (iot/puente), además:
+ * Control -> Central
+ *   {"t":"config","key":"margen","value":"15"}                    cambia un parámetro del Arduino (solo ADMIN)
+ * Central -> Control
+ *   "state" trae también "uno" (Arduino conectado), "det", "pirwarm", "siren", "up" y "ts" = hora del dato
+ *   {"t":"config","margen":8,"sirena":30,"ir":1,"pir":1,"envio":2}   parámetros vigentes en el Arduino
  */
 object Protocol {
     const val SERVICE_TYPE = "_homeguard._tcp."
@@ -27,6 +34,28 @@ object Protocol {
 
     fun cmd(cmd: String) = JSONObject().put("t", "cmd").put("cmd", cmd)
     fun ping() = JSONObject().put("t", "ping")
+    fun config(key: String, value: String) = JSONObject().put("t", "config").put("key", key).put("value", value)
+
+    /** Datos extra del Arduino Uno (solo los manda el puente); null si la central es un teléfono. */
+    fun parseTelemetry(o: JSONObject): Telemetry? {
+        if (!o.has("uno")) return null
+        return Telemetry(
+            unoConnected = o.optBoolean("uno"),
+            detections = o.optInt("det"),
+            pirWarmup = o.optInt("pirwarm"),
+            siren = o.optBoolean("siren"),
+            uptimeSeconds = o.optInt("up"),
+            dataTs = o.optLong("ts"),
+        )
+    }
+
+    fun parseConfig(o: JSONObject) = DeviceConfig(
+        exitDelay = o.optInt("margen", 8),
+        sirenSeconds = o.optInt("sirena", 30),
+        useIr = o.optInt("ir", 1) == 1,
+        usePir = o.optInt("pir", 1) == 1,
+        sendInterval = o.optInt("envio", 2),
+    )
     fun welcome(name: String) = JSONObject().put("t", "welcome").put("central", name)
     fun denied(reason: String) = JSONObject().put("t", "denied").put("reason", reason)
     fun error(reason: String) = JSONObject().put("t", "error").put("reason", reason)
@@ -59,3 +88,22 @@ object Protocol {
         return runCatching { JSONObject(line) }.getOrNull()?.takeIf { it.has("t") }
     }
 }
+
+/** Datos que manda el Arduino Uno además del estado. dataTs = hora en que el puente recibió el dato. */
+data class Telemetry(
+    val unoConnected: Boolean,
+    val detections: Int,
+    val pirWarmup: Int,
+    val siren: Boolean,
+    val uptimeSeconds: Int,
+    val dataTs: Long,
+)
+
+/** Parámetros configurables del Arduino (se guardan en su EEPROM). */
+data class DeviceConfig(
+    val exitDelay: Int,     // margen de salida, s (3..60)
+    val sirenSeconds: Int,  // duración de la sirena, s (0 = hasta desarmar, máx. 300)
+    val useIr: Boolean,
+    val usePir: Boolean,
+    val sendInterval: Int,  // intervalo de envío de datos, s (1..30)
+)
