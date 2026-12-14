@@ -1,0 +1,2 @@
+pyserial>=3.5
+zeroconf>=0.130  # opcional: para que la app encuentre el puente sola

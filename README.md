@@ -1,6 +1,8 @@
 # HomeGuard IoT — App Android (Kotlin)
 
 Aplicación móvil de seguridad del hogar para la asignatura **Aplicaciones Móviles para IoT (TI3042), Unidad 2**.
+**Evaluación 4 (Arduino Uno + puente Python):** ver [iot/README.md](iot/README.md).
+
 Un mismo APK se instala en **dos o más teléfonos Android** que se comunican por **Wi-Fi con TLS**:
 
 - **Central de la casa:** el teléfono hace de dispositivo IoT (como el Arduino Uno del proyecto). Tiene la alarma

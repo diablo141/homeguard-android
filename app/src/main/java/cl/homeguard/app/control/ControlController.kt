@@ -14,6 +14,8 @@ import cl.homeguard.app.central.AlarmMode
 import cl.homeguard.app.central.HomeState
 import cl.homeguard.app.data.Event
 import cl.homeguard.app.net.ControlClient
+import cl.homeguard.app.net.DeviceConfig
+import cl.homeguard.app.net.Telemetry
 import cl.homeguard.app.net.Discovery
 import cl.homeguard.app.net.FoundCentral
 import cl.homeguard.app.net.Protocol
@@ -32,6 +34,9 @@ data class ControlState(
     val home: HomeState? = null,
     val lastUpdate: Long = 0,
     val message: String? = null,
+    /** Solo con el Arduino Uno (puente Python). */
+    val telemetry: Telemetry? = null,
+    val config: DeviceConfig? = null,
 )
 
 /** Modo CONTROL: este teléfono monitorea y controla una central remota por Wi-Fi + TLS. */
@@ -71,6 +76,11 @@ class ControlController(private val app: HomeGuardApp) {
         client?.send(Protocol.cmd(cmd))
     }
 
+    /** Cambia un parámetro del Arduino. El puente y el Arduino validan el rango otra vez. */
+    fun setConfig(key: String, value: String) {
+        client?.send(Protocol.config(key, value))
+    }
+
     fun clearMessage() { _state.value = _state.value.copy(message = null) }
 
     private fun onMessage(m: JSONObject) {
@@ -84,8 +94,13 @@ class ControlController(private val app: HomeGuardApp) {
             "state" -> {
                 val home = Protocol.parseState(m)
                 val before = _state.value.home
-                _state.value = _state.value.copy(home = home, lastUpdate = now)
+                _state.value = _state.value.copy(home = home, lastUpdate = now, telemetry = Protocol.parseTelemetry(m))
                 if (home.mode == AlarmMode.ALARMA && before?.mode != AlarmMode.ALARMA) notifyAlarm(home.alarmCause ?: "Intrusión")
+            }
+            "config" -> {
+                val cfg = Protocol.parseConfig(m)
+                if (_state.value.config != null && _state.value.config != cfg) _state.value = _state.value.copy(message = "Configuración aplicada en el Arduino")
+                _state.value = _state.value.copy(config = cfg)
             }
             "event" -> log(m.optString("type"), m.optString("detail"), null, m.optLong("ts", now))
             "error" -> _state.value = _state.value.copy(message = m.optString("reason"))
